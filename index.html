@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Navidad Bonita</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #050814;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      color: #fff;
+      touch-action: manipulation;
+    }
+    canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+    }
+    .replay {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      z-index: 10;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      color: #f8fafc;
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+    }
+    .replay:active { transform: scale(0.96); }
+  </style>
+</head>
+<body>
+  <button class="replay" id="replayBtn">Repetir</button>
+  <canvas id="scene"></canvas>
+
+  <script>
+    const canvas = document.getElementById("scene");
+    const ctx = canvas.getContext("2d");
+
+    const artCanvas = document.createElement("canvas");
+    const artCtx = artCanvas.getContext("2d");
+
+    let vw = 360, vh = 640, dpr = 1;
+    function resize() {
+      vw = Math.max(1, window.innerWidth || 360);
+      vh = Math.max(1, window.innerHeight || 640);
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(vw * dpr);
+      canvas.height = Math.floor(vh * dpr);
+      artCanvas.width = Math.floor(vw * dpr);
+      artCanvas.height = Math.floor(vh * dpr);
+      renderScene();
+    }
+
+    function drawGift(g, x, y, w, h, color, ribbon) {
+      g.fillStyle = color;
+      g.fillRect(x, y, w, h);
+      g.fillStyle = ribbon;
+      g.fillRect(x + w * 0.42, y, w * 0.16, h);
+      g.fillRect(x, y + h * 0.42, w, h * 0.16);
+      g.beginPath();
+      g.ellipse(x + w * 0.36, y - 2, w * 0.15, h * 0.11, -0.35, 0, Math.PI * 2);
+      g.ellipse(x + w * 0.64, y - 2, w * 0.15, h * 0.11, 0.35, 0, Math.PI * 2);
+      g.fill();
+    }
+
+    function renderScene() {
+      const g = artCtx;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // Cielo nocturno
+      const sky = g.createLinearGradient(0, 0, 0, vh);
+      sky.addColorStop(0, "#050918");
+      sky.addColorStop(0.62, "#111d3a");
+      sky.addColorStop(1, "#1a2847");
+      g.fillStyle = sky;
+      g.fillRect(0, 0, vw, vh);
+
+      // Marco centrado 1:1 para que NUNCA se estire en celular
+      const stage = Math.min(vw * 0.94, vh * 0.62, 420);
+      const sx0 = (vw - stage) * 0.5;
+      const sy0 = (vh - stage) * 0.5;
+
+      // Luna cálida
+      const moonX = sx0 + stage * 0.82;
+      const moonY = sy0 + stage * 0.18;
+      const moonGlow = g.createRadialGradient(moonX, moonY, 4, moonX, moonY, stage * 0.22);
+      moonGlow.addColorStop(0, "rgba(255, 246, 214, 0.98)");
+      moonGlow.addColorStop(0.4, "rgba(255, 224, 165, 0.25)");
+      moonGlow.addColorStop(1, "rgba(255, 224, 165, 0)");
+      g.fillStyle = moonGlow;
+      g.beginPath();
+      g.arc(moonX, moonY, stage * 0.22, 0, Math.PI * 2);
+      g.fill();
+
+      // Colina nevada
+      const groundY = sy0 + stage * 0.82;
+      g.fillStyle = "#e6eef8";
+      g.beginPath();
+      g.moveTo(0, groundY);
+      g.quadraticCurveTo(vw * 0.5, groundY - stage * 0.06, vw, groundY + stage * 0.02);
+      g.lineTo(vw, vh);
+      g.lineTo(0, vh);
+      g.closePath();
+      g.fill();
+
+      // Casita iluminada
+      const hx = sx0 + stage * 0.66;
+      const hy = groundY - stage * 0.16;
+      const hw = stage * 0.24;
+      const hh = stage * 0.18;
+      g.fillStyle = "#334155";
+      g.fillRect(hx, hy, hw, hh);
+      g.fillStyle = "#b91c1c";
+      g.beginPath();
+      g.moveTo(hx - hw * 0.14, hy);
+      g.lineTo(hx + hw * 0.5, hy - hh * 0.55);
+      g.lineTo(hx + hw * 1.14, hy);
+      g.closePath();
+      g.fill();
+      g.fillStyle = "#fde68a";
+      g.fillRect(hx + hw * 0.18, hy + hh * 0.28, hw * 0.24, hh * 0.28);
+      g.fillRect(hx + hw * 0.58, hy + hh * 0.28, hw * 0.24, hh * 0.28);
+
+      // Árbol de Navidad
+      const tx = sx0 + stage * 0.22;
+      const baseY = groundY - stage * 0.02;
+      g.fillStyle = "#5c3a21";
+      g.fillRect(tx - stage * 0.035, baseY - stage * 0.04, stage * 0.07, stage * 0.07);
+
+      const tiers = [
+        { y: baseY - stage * 0.03, w: stage * 0.19, h: stage * 0.14 },
+        { y: baseY - stage * 0.11, w: stage * 0.15, h: stage * 0.13 },
+        { y: baseY - stage * 0.18, w: stage * 0.11, h: stage * 0.12 }
+      ];
+      for (const t of tiers) {
+        g.fillStyle = "#15803d";
+        g.beginPath();
+        g.moveTo(tx, t.y - t.h);
+        g.lineTo(tx - t.w, t.y);
+        g.lineTo(tx + t.w, t.y);
+        g.closePath();
+        g.fill();
+
+        // Luces del árbol
+        const bulbs = ["#fde047", "#fb7185", "#38bdf8", "#facc15"];
+        for (let b = -2; b <= 2; b++) {
+          g.fillStyle = bulbs[Math.abs(b) % bulbs.length];
+          g.beginPath();
+          g.arc(tx + b * t.w * 0.22, t.y - t.h * 0.25, stage * 0.011, 0, Math.PI * 2);
+          g.fill();
+        }
+      }
+
+      // Estrella
+      g.fillStyle = "#fde047";
+      g.beginPath();
+      g.arc(tx, baseY - stage * 0.31, stage * 0.024, 0, Math.PI * 2);
+      g.fill();
+
+      // Regalos
+      drawGift(g, tx - stage * 0.13, baseY - stage * 0.03, stage * 0.08, stage * 0.07, "#dc2626", "#fde047");
+      drawGift(g, tx + stage * 0.05, baseY - stage * 0.04, stage * 0.09, stage * 0.08, "#2563eb", "#f9a8d4");
+
+      // Muñeco de nieve centrado y bien proporcionado
+      const snX = sx0 + stage * 0.5;
+      const snY = groundY + stage * 0.01;
+      const rBody = stage * 0.125;
+      const rHead = stage * 0.085;
+
+      const snowGrad = g.createRadialGradient(snX - rBody * 0.3, snY - rBody * 1.6, 4, snX, snY - rBody, rBody * 1.5);
+      snowGrad.addColorStop(0, "#ffffff");
+      snowGrad.addColorStop(1, "#cbd5e1");
+      g.fillStyle = snowGrad;
+      g.beginPath();
+      g.arc(snX, snY - rBody * 0.72, rBody, 0, Math.PI * 2);
+      g.arc(snX, snY - rBody * 1.85, rHead, 0, Math.PI * 2);
+      g.fill();
+
+      // Gorro y bufanda
+      g.fillStyle = "#1d4ed8";
+      g.fillRect(snX - rHead * 1.05, snY - rBody * 2.48, rHead * 2.1, rHead * 0.34);
+      g.fillRect(snX - rHead * 0.75, snY - rBody * 3.05, rHead * 1.5, rHead * 0.75);
+      g.fillStyle = "#ef4444";
+      g.fillRect(snX - rHead * 0.95, snY - rBody * 1.38, rHead * 1.9, rHead * 0.34);
+      g.fillRect(snX + rHead * 0.35, snY - rBody * 1.25, rHead * 0.36, rHead * 0.95);
+
+      // Ojos y nariz
+      g.fillStyle = "#0f172a";
+      g.beginPath();
+      g.arc(snX - rHead * 0.34, snY - rBody * 1.95, rHead * 0.12, 0, Math.PI * 2);
+      g.arc(snX + rHead * 0.34, snY - rBody * 1.95, rHead * 0.12, 0, Math.PI * 2);
+      g.arc(snX, snY - rBody * 0.95, rHead * 0.11, 0, Math.PI * 2);
+      g.arc(snX, snY - rBody * 0.58, rHead * 0.11, 0, Math.PI * 2);
+      g.fill();
+
+      g.fillStyle = "#f97316";
+      g.beginPath();
+      g.moveTo(snX, snY - rBody * 1.82);
+      g.lineTo(snX + rHead * 0.62, snY - rBody * 1.72);
+      g.lineTo(snX, snY - rBody * 1.62);
+      g.closePath();
+      g.fill();
+    }
+
+    resize();
+    window.addEventListener("resize", resize);
+
+    const dots = Array.from({ length: 1200 }, (_, i) => ({
+      x: ((i * 73.13) % 1000) / 1000,
+      y: ((i * 41.79) % 1000) / 1000,
+      r: 1 + (i % 2) * 0.8,
+      threshold: (i % 100) / 100,
+      phase: i * 0.37
+    }));
+
+    let startTime = performance.now();
+    function reset() { startTime = performance.now(); }
+    document.getElementById("replayBtn").addEventListener("click", reset);
+    canvas.addEventListener("pointerdown", reset);
+
+    function draw(now) {
+      const elapsed = (now - startTime) / 1000;
+      const reveal = Math.min(1, elapsed / 5.5);
+
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      ctx.globalAlpha = Math.min(1, reveal * 1.2);
+      ctx.drawImage(artCanvas, 0, 0);
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const noiseAlpha = Math.max(0, 1 - reveal * 1.15);
+      if (noiseAlpha > 0.01) {
+        for (const d of dots) {
+          ctx.globalAlpha = d.threshold > reveal + 0.3 ? 0.8 : noiseAlpha * 0.6;
+          ctx.fillStyle = "#e2e8f0";
+          const driftX = Math.sin(elapsed * 1.4 + d.phase) * 5 * noiseAlpha;
+          const driftY = ((d.y + elapsed * 0.07) % 1) * vh;
+          ctx.fillRect(d.x * vw + driftX, driftY, d.r, d.r);
+        }
+      } else {
+        ctx.fillStyle = "rgba(255, 255, 255, 0.78)";
+        for (let i = 0; i < 85; i++) {
+          const x = (((i * 97 + elapsed * 16) % vw) + vw) % vw;
+          const y = (((i * 53 + elapsed * 40) % vh) + vh) % vh;
+          ctx.fillRect(x, y, 2, 2);
+        }
+      }
+
+      ctx.restore();
+      requestAnimationFrame(draw);
+    }
+
+    requestAnimationFrame(draw);
+  </script>
+</body>
+</html>
